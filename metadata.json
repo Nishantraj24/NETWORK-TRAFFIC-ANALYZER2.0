@@ -1,0 +1,6 @@
+{
+  "name": "NetTraffic Analyzer",
+  "description": "Multi-network packet metadata analyzer, explainable anomaly detection dashboard, and universal ingestion API.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

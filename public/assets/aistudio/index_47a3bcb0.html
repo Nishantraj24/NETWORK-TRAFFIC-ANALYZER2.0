@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Network Traffic Analyzer</title>
+<link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand"><span class="brandmark" aria-hidden="true">∿</span><div><strong>NetTraffic</strong><small>ANALYZER</small></div></div>
+  <nav aria-label="Main navigation">
+    <button class="nav active" data-view="overview"><span>◫</span> Overview</button>
+    <button class="nav" data-view="packets"><span>⇄</span> Packet explorer</button>
+    <button class="nav" data-view="alerts"><span>◇</span> Security alerts <b id="nav-count">0</b></button>
+    <button class="nav" data-view="guide"><span>?</span> Capture guide</button>
+  </nav>
+  <div class="sidebar-bottom"><div class="status-dot"></div><div><strong>Local workspace</strong><small>Authorized lab only</small></div></div>
+</aside>
+<main>
+<header class="topbar"><div class="breadcrumb">Workspace <span>/</span> <strong id="crumb">Overview</strong></div><div class="top-actions"><span id="connection" class="connection"><i></i> Connecting</span><button id="refresh" class="secondary" title="Refresh data">↻ Refresh</button></div></header>
+<div class="content">
+  <div class="heading"><div><h1 id="page-title">Traffic overview</h1><p id="page-subtitle">Monitor packet activity and investigate suspicious patterns.</p></div><div class="heading-actions"><a class="secondary" id="export-report" href="/api/report">↓ Summary</a><a class="secondary" id="export" href="/api/export">↓ CSV</a><button id="open-demo" class="primary">▶ Run simulation</button></div></div>
+  <div id="notice" class="notice" role="status" hidden></div>
+  <div id="monitor">
+    <section class="filterbar" aria-label="Traffic filters">
+      <label>Data source<select id="source"><option value="">All sources</option><option value="demo">Synthetic demo</option><option value="live">Live / imported</option></select></label>
+      <label>Protocol<select id="protocol"><option value="">All protocols</option><option>TCP</option><option>UDP</option><option>DNS</option><option>HTTP</option><option>ICMP</option><option>TLS</option><option>OTHER</option></select></label>
+      <label>IP address<input id="ip" placeholder="e.g. 192.0.2.10" maxlength="45"></label>
+      <label>Port<input id="port" placeholder="Any port" type="number" min="0" max="65535"></label>
+      <button class="secondary" id="apply">Apply filters</button><button class="ghost" id="clear">Clear</button>
+    </section>
+    <section id="overview" class="view">
+      <div class="kpis">
+        <article class="kpi"><small>Captured packets</small><strong id="k-packets">—</strong><span>Retained packet records</span></article>
+        <article class="kpi"><small>Traffic volume</small><strong id="k-bytes">—</strong><span>Combined frame sizes</span></article>
+        <article class="kpi"><small>Active source IPs</small><strong id="k-ips">—</strong><span>Unique addresses</span></article>
+        <article class="kpi alert-kpi"><small>Security alerts</small><strong id="k-alerts">—</strong><span id="k-high">High-severity detections</span></article>
+      </div>
+      <div class="charts">
+        <article class="panel traffic-panel"><div class="panel-head"><div><h2>Traffic activity</h2><p>Packets by 5-second activity bucket</p></div><span class="tiny-label">OBSERVED</span></div><div id="timeline" class="timeline empty">No traffic yet. Run a simulation to see activity.</div></article>
+        <article class="panel"><div class="panel-head"><div><h2>Protocol distribution</h2><p>Share of filtered packets</p></div></div><div id="protocols" class="bars empty">No protocol data</div></article>
+      </div>
+      <div class="charts lower"><article class="panel"><div class="panel-head"><div><h2>Top source IPs</h2><p>Ranked by packet count</p></div></div><div id="top-ips" class="bars empty">No source IPs</div></article><article class="panel"><div class="panel-head"><div><h2>Recent detections</h2><p>Latest rule-based findings</p></div><button class="link-btn" data-go="alerts">View all →</button></div><div id="recent-alerts" class="empty">No alerts. Try a simulated scenario.</div></article></div>
+      <article class="panel"><div class="panel-head"><div><h2>Recent packets</h2><p>Most recent retained records</p></div><button class="link-btn" data-go="packets">Explore packets →</button></div><div class="table-scroll"><table><thead><tr><th>Time (local)</th><th>Source IP</th><th>Destination IP</th><th>Protocol</th><th>Ports (src → dst)</th><th>Size</th><th>Source</th></tr></thead><tbody id="recent-packets"></tbody></table></div></article>
+    </section>
+    <section id="packets" class="view" hidden><article class="panel"><div class="panel-head"><div><h2>Packet explorer</h2><p id="packet-summary">Showing latest 100 matching records.</p></div></div><div class="table-scroll"><table><thead><tr><th>Time (local)</th><th>Source IP</th><th>Destination IP</th><th>Protocol</th><th>Ports (src → dst)</th><th>Size</th><th>Source</th></tr></thead><tbody id="packet-list"></tbody></table></div></article></section>
+    <section id="alerts" class="view" hidden><article class="panel"><div class="panel-head"><div><h2>Alert queue</h2><p>Heuristic findings are not proof of an attack. Select an alert to inspect its evidence.</p></div><label class="severity-filter">Severity<select id="severity"><option value="">All severities</option><option>High</option><option>Medium</option></select></label></div><div id="alert-list" class="empty">No alerts detected.</div></article><article class="panel rules-panel"><h2>Detection policy</h2><div id="rule-info"></div></article></section>
+  </div>
+  <section class="view guide" id="guide" hidden>
+    <article class="panel"><h2>Safe demo mode</h2><p>Simulate fictional metadata using reserved documentation IP addresses. No real attack packets are generated.</p><button class="primary" data-open-demo>Run simulation</button></article>
+    <article class="panel"><h2>Optional live capture</h2><p>Install Wireshark/TShark and configure authorized capture permissions. Use a terminal with an interface assigned to your own machine. The application records only metadata, not packet contents.</p><ol><li>Start the dashboard server and keep it running.</li><li>Run <code>tshark -D</code> to list local interfaces.</li><li>Find the IP address assigned to the chosen interface. Replace the example values below.</li><li>Run capture for up to 30 seconds:</li></ol><pre><code>python scripts/live_capture.py --interface 1 --host-ip 127.0.0.1 --seconds 30 --authorized</code></pre><p>Use only your own authorized host. The example is valid only if interface 1 carries loopback traffic and has the listed IP. Select Live / imported in the filter. Capture permissions and available protocol dissectors depend on your OS.</p></article>
+  </section>
+  <footer>Network Traffic Analyzer · Educational monitoring for authorized environments · Metadata only</footer>
+</div>
+</main>
+<dialog id="demo-dialog"><div class="dialog-head"><div><h2>Run a safe simulation</h2><p>Inject fictional packet records into the local analyzer.</p></div><button class="close" data-close="demo-dialog" aria-label="Close">×</button></div><div class="scenarios"><button data-scenario="baseline"><strong>Normal baseline</strong><span>60 varied benign records</span></button><button data-scenario="spike"><strong>Traffic spike</strong><span>42 packets from one source</span></button><button data-scenario="scan"><strong>Port sweep pattern</strong><span>16 different destination ports</span></button><button data-scenario="watched"><strong>Watched port</strong><span>1 configured test-port record</span></button><button class="all" data-scenario="all"><strong>Complete walkthrough</strong><span>All four scenarios in sequence</span></button></div><p class="muted">Simulation is labeled separately from live traffic.</p><div class="dialog-actions"><button class="danger" id="reset">Reset demo data only</button></div></dialog>
+<dialog id="alert-dialog"><div class="dialog-head"><div><div id="detail-severity"></div><h2 id="detail-title">Alert details</h2></div><button class="close" data-close="alert-dialog" aria-label="Close">×</button></div><div id="detail-body"></div></dialog>
+</body></html>
